@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="mn"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5 Өнцөгт Призм</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --accent: #7c6fff;
+    --accent2: #ff6b9d;
+    --accent3: #4fffd4;
+    --text: #e8e6ff;
+    --muted: #6060a0;
+    --face1: rgba(124, 111, 255, 0.55);
+    --face2: rgba(79, 255, 212, 0.45);
+    --face3: rgba(255, 107, 157, 0.40);
+    --face4: rgba(255, 200, 80, 0.40);
+    --face5: rgba(100, 180, 255, 0.40);
+    --face6: rgba(200, 100, 255, 0.40);
+    --face7: rgba(255, 160, 80, 0.40);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Starfield bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, rgba(124,111,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, rgba(79,255,212,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 15%, rgba(255,107,157,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 75%, rgba(124,111,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 90%, rgba(79,255,212,0.4) 0%, transparent 100%),
+      radial-gradient(600px 600px at 20% 50%, rgba(124,111,255,0.04) 0%, transparent 70%),
+      radial-gradient(400px 400px at 80% 20%, rgba(79,255,212,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 60px 20px 30px;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent3) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+
+  header p {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    max-width: 900px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    padding: 10px 24px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-transform: uppercase;
+  }
+  .btn:hover, .btn.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn.active { font-weight: 700; }
+
+  /* Main canvas area */
+  .canvas-wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #mainCanvas {
+    display: block;
+    width: 100%;
+    max-width: 700px;
+    height: auto;
+    filter: drop-shadow(0 0 40px rgba(124,111,255,0.2));
+  }
+
+  /* Progress bar */
+  .progress-bar {
+    width: 300px;
+    height: 3px;
+    background: rgba(124,111,255,0.15);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.1s;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* Info section */
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    width: 100%;
+    max-width: 700px;
+    padding-bottom: 60px;
+  }
+
+  .info-card {
+    background: var(--surface);
+    border: 1px solid rgba(124,111,255,0.15);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+
+  .info-card .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .info-card .value {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--accent3);
+  }
+
+  .info-card .formula {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>5 Өнцөгт Призм</h1>
+  <p>NET → 3D ANIMATION · PENTAGONAL PRISM</p>
+</header>
+
+<div class="stage">
+  <div class="controls">
+    <button class="btn" id="btnNet" onclick="setState('net')">Задаргаа (Net)</button>
+    <button class="btn active" id="btn3d" onclick="setState('3d')">3D Эргэлт</button>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="mainCanvas" width="700" height="520"></canvas>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div class="progress-bar">
+        <div class="progress-fill" id="pFill" style="width: 100%;"></div>
+      </div>
+      <div class="progress-label" id="pLabel">3D ЭРГЭЛТ</div>
+    </div>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="label">Суурийн талбай</div>
+      <div class="value">B = 1.720 · a²</div>
+      <div class="formula">5/4 · a² · tan(54°)</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Хажуу гадаргуу</div>
+      <div class="value">L = 5 · a · h</div>
+      <div class="formula">5 тэгш өнцөгт</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Нийт гадаргуу</div>
+      <div class="value">S = L + 2B</div>
+      <div class="formula">5ah + 3.44a²</div>
+    </div>
+    <div class="info-card">
+      <div class="label">Эзэлхүүн</div>
+      <div class="value">V = B · h</div>
+      <div class="formula">≈ 1.720 · a² · h</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const W = 700, H = 520;
+
+// ---- Colors ----
+const COLORS = {
+  top:    'rgba(124, 111, 255, 0.62)',
+  bot:    'rgba(79, 255, 212, 0.50)',
+  s1:     'rgba(255, 107, 157, 0.48)',
+  s2:     'rgba(255, 210, 80, 0.44)',
+  s3:     'rgba(100, 200, 255, 0.44)',
+  s4:     'rgba(200, 100, 255, 0.44)',
+  s5:     'rgba(255, 160, 80, 0.44)',
+  stroke: 'rgba(200, 190, 255, 0.7)',
+  bg:     '#0a0a0f',
+};
+
+// Pentagon vertices for a regular pentagon centered at origin, radius r
+function pentaVerts(cx, cy, r, rotation=0) {
+  const pts = [];
+  for (let i = 0; i < 5; i++) {
+    const a = rotation + (Math.PI * 2 * i / 5) - Math.PI / 2;
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+  return pts;
+}
+
+function drawPoly(pts, fill, strokeColor='rgba(200,190,255,0.7)', lw=1.5) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+}
+
+// ---- NET layout ----
+// Pentagon radius and rect height
+const PR = 62;  // pentagon circumradius
+const RH = 78;  // rect height (prism height)
+const CX = 350, CY = 240;
+
+function netTopPentagon() {
+  return pentaVerts(CX, CY - RH / 2 - PR * 0.95, PR, 0);
+}
+function netBotPentagon() {
+  return pentaVerts(CX, CY + RH / 2 + PR * 0.95, PR, Math.PI);
+}
+
+// 5 rectangles around a "band" — laid flat horizontally
+// Each rect corresponds to one edge of the pentagon
+function netRects() {
+  const rects = [];
+  // Pentagon edge length
+  const edgeLen = 2 * PR * Math.sin(Math.PI / 5);
+  const startX = CX - (5 * edgeLen) / 2;
+  const y0 = CY - RH / 2;
+  for (let i = 0; i < 5; i++) {
+    const x0 = startX + i * edgeLen;
+    rects.push([
+      [x0, y0], [x0 + edgeLen, y0],
+      [x0 + edgeLen, y0 + RH], [x0, y0 + RH]
+    ]);
+  }
+  return rects;
+}
+
+function drawNet(t=1) {
+  // t=0 full net, t=1 fully folded (not used here — separate path)
+  const edgeLen = 2 * PR * Math.sin(Math.PI / 5);
+
+  // Rects (band)
+  const rects = netRects();
+  const rectColors = [COLORS.s1, COLORS.s2, COLORS.s3, COLORS.s4, COLORS.s5];
+  rects.forEach((r, i) => drawPoly(r, rectColors[i]));
+
+  // Top pentagon
+  drawPoly(netTopPentagon(), COLORS.top);
+  // Bot pentagon
+  drawPoly(netBotPentagon(), COLORS.bot);
+
+  // Labels
+  ctx.font = '600 11px "Space Mono", monospace';
+  ctx.fillStyle = 'rgba(232,230,255,0.85)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  const tp = netTopPentagon();
+  const tpCx = tp.reduce((s, p) => s + p[0], 0) / 5;
+  const tpCy = tp.reduce((s, p) => s + p[1], 0) / 5;
+  ctx.fillText('ТАЛ A', tpCx, tpCy);
+
+  const bp = netBotPentagon();
+  const bpCx = bp.reduce((s, p) => s + p[0], 0) / 5;
+  const bpCy = bp.reduce((s, p) => s + p[1], 0) / 5;
+  ctx.fillText('ТАЛ B', bpCx, bpCy);
+
+  rects.forEach((r, i) => {
+    const rx = (r[0][0] + r[1][0]) / 2;
+    const ry = (r[0][1] + r[2][1]) / 2;
+    ctx.fillText(`S${i+1}`, rx, ry);
+  });
+
+  // Dimension arrows: a (edge width)
+  const firstRect = rects[0];
+  arrowH(firstRect[0][0], firstRect[1][0], CY + RH / 2 + 18, 'a');
+  arrowV(CX + (5 * edgeLen) / 2 + 18, CY - RH / 2, CY + RH / 2, 'h');
+}
+
+function arrowH(x1, x2, y, label) {
+  ctx.strokeStyle = 'rgba(124,111,255,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x1, y); ctx.lineTo(x2, y);
+  ctx.moveTo(x1 + 5, y - 4); ctx.lineTo(x1, y); ctx.lineTo(x1 + 5, y + 4);
+  ctx.moveTo(x2 - 5, y - 4); ctx.lineTo(x2, y); ctx.lineTo(x2 - 5, y + 4);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(124,111,255,0.9)';
+  ctx.font = '700 11px "Space Mono"';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, (x1 + x2) / 2, y + 13);
+}
+
+function arrowV(x, y1, y2, label) {
+  ctx.strokeStyle = 'rgba(79,255,212,0.7)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+  ctx.moveTo(x - 4, y1 + 5); ctx.lineTo(x, y1); ctx.lineTo(x + 4, y1 + 5);
+  ctx.moveTo(x - 4, y2 - 5); ctx.lineTo(x, y2); ctx.lineTo(x + 4, y2 - 5);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(79,255,212,0.9)';
+  ctx.font = '700 11px "Space Mono"';
+  ctx.textAlign = 'left';
+  ctx.fillText(label, x + 8, (y1 + y2) / 2);
+}
+
+// ---- 3D Prism Drawing ----
+function project(x, y, z, rotX, rotY, scale=1, tx=0, ty=0) {
+  // Rotate Y
+  const x1 = x * Math.cos(rotY) + z * Math.sin(rotY);
+  const z1 = -x * Math.sin(rotY) + z * Math.cos(rotY);
+  // Rotate X
+  const y2 = y * Math.cos(rotX) - z1 * Math.sin(rotX);
+  const z2 = y * Math.sin(rotX) + z1 * Math.cos(rotX);
+  return [tx + x1 * scale, ty + y2 * scale];
+}
+
+function draw3DPrism(rotX, rotY, alpha=1) {
+  const scale = 120;
+  const tx = W / 2, ty = H / 2;
+  const pH = 1.2; // prism height in units
+
+  // Pentagon base pts at y=+pH/2 and y=-pH/2
+  const basePts = pentaVerts(0, 0, 1, 0);
+
+  const topPts = basePts.map(([x, z]) => project(x, -pH / 2, z, rotX, rotY, scale, tx, ty));
+  const botPts = basePts.map(([x, z]) => project(x, pH / 2, z, rotX, rotY, scale, tx, ty));
+
+  // Determine face visibility by checking z of normal
+  // Side faces
+  const rectColors = [COLORS.s1, COLORS.s2, COLORS.s3, COLORS.s4, COLORS.s5];
+
+  // Compute which faces are front-facing for proper layering
+  const faces = [];
+  for (let i = 0; i < 5; i++) {
+    const j = (i + 1) % 5;
+    const poly = [topPts[i], topPts[j], botPts[j], botPts[i]];
+    // Normal's z component (simplified)
+    const mx = (basePts[i][0] + basePts[j][0]) / 2;
+    const mz = (basePts[i][1] + basePts[j][1]) / 2;
+    const nx = mx * Math.cos(rotY) + mz * Math.sin(rotY);
+    faces.push({ poly, color: rectColors[i], nz: nx });
+  }
+
+  // Top & bottom
+  const topNy = -Math.cos(rotX);
+  const botNy = Math.cos(rotX);
+  faces.push({ poly: topPts, color: COLORS.top, nz: topNy });
+  faces.push({ poly: botPts, color: COLORS.bot, nz: botNy });
+
+  // Sort back to front
+  faces.sort((a, b) => a.nz - b.nz);
+
+  faces.forEach(f => {
+    ctx.globalAlpha = alpha;
+    drawPoly(f.poly, f.color, COLORS.stroke, 1.5);
+    ctx.globalAlpha = 1;
+  });
+
+  // Render edges more crisply
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.strokeStyle = 'rgba(200,190,255,0.8)';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(topPts[i][0], topPts[i][1]);
+    ctx.lineTo(botPts[i][0], botPts[i][1]);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---- Animation state machine ----
+let state = 'net'; // 'net' | 'anim' | '3d'
+let animT = 0;     // 0=net, 1=folded 3D
+let animDir = 1;
+let rot3DX = 0.3;
+let rot3DY = 0;
+let raf = null;
+let lastTime = null;
+
+function setState(s) {
+  state = s;
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('btn' + s.charAt(0).toUpperCase() + s.slice(1)).classList.add('active');
+
+  if (s === 'net') { animT = 0; }
+  if (s === 'anim') { animDir = 1; }
+  if (s === '3d') { animT = 1; }
+
+  if (!raf) loop();
+}
+
+// Ease function
+function easeInOut(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function loop(ts) {
+  raf = requestAnimationFrame(loop);
+  const dt = lastTime ? Math.min((ts - lastTime) / 1000, 0.05) : 0;
+  lastTime = ts;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Dark bg
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid dots
+  ctx.fillStyle = 'rgba(124,111,255,0.06)';
+  for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40) {
+    ctx.beginPath(); ctx.arc(x, y, 1, 0, Math.PI*2); ctx.fill();
+  }
+
+  if (state === 'net') {
+    // Pure net
+    animT = Math.max(0, animT - dt * 2);
+    if (animT < 0.01) {
+      drawNet();
+      updateProgress(0, 'ЗАДАРГАА · NET');
+    } else {
+      drawTransition(animT);
+      updateProgress(animT, 'ХААГДАЖ БАЙНА...');
+    }
+
+  } else if (state === 'anim') {
+    // Auto animate net → 3d → net
+    animT += animDir * dt * 0.5;
+    if (animT >= 1) { animT = 1; animDir = -1; }
+    if (animT <= 0) { animT = 0; animDir = 1; }
+    drawTransition(animT);
+    const pct = Math.round(animT * 100);
+    if (animT < 0.01) updateProgress(0, 'ЗАДАРГАА · NET');
+    else if (animT > 0.99) updateProgress(1, '3D ПРИЗМ');
+    else updateProgress(animT, `ХААГДАЖ БАЙНА · ${pct}%`);
+
+  } else if (state === '3d') {
+    rot3DY += dt * 0.7;
+    animT = Math.min(1, animT + dt * 2);
+    draw3DPrism(rot3DX, rot3DY);
+    updateProgress(1, '3D ЭРГЭЛТ');
+  }
+}
+
+function updateProgress(t, label) {
+  document.getElementById('pFill').style.width = (t * 100) + '%';
+  document.getElementById('pLabel').textContent = label;
+}
+
+// ---- Transition: morph net → 3D ----
+function drawTransition(t) {
+  const et = easeInOut(t);
+
+  const edgeLen = 2 * PR * Math.sin(Math.PI / 5);
+  const edgeStart = W / 2 - (5 * edgeLen) / 2;
+
+  // At t=0: flat net. At t=1: 3D prism.
+  if (et < 0.01) { drawNet(); return; }
+  if (et > 0.99) { draw3DPrism(0.3, Math.PI / 6); return; }
+
+  // Blend: draw net fading out + 3D fading in
+  ctx.save();
+  ctx.globalAlpha = 1 - et;
+  drawNet();
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = et;
+  draw3DPrism(lerp(0, 0.3, et), lerp(0, Math.PI / 6, et));
+  ctx.restore();
+
+  // Folding effect: morph rectangles rotating into place
+  // Draw fold lines while transitioning
+  if (et > 0.05 && et < 0.95) {
+    const fl = et * (1 - et) * 4; // peaks at 0.5
+    ctx.save();
+    ctx.globalAlpha = fl * 0.4;
+    ctx.strokeStyle = 'rgba(79,255,212,0.8)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 6]);
+    const y0 = CY - RH / 2, y1 = CY + RH / 2;
+    for (let i = 0; i <= 5; i++) {
+      const x = edgeStart + i * edgeLen;
+      ctx.beginPath(); ctx.moveTo(x, y0 - 10); ctx.lineTo(x, y1 + 10); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+}
+
+// Start
+loop(0);
+</script>
+<!-- Code injected by live-server -->
+<script>
+	// <![CDATA[  <-- For SVG support
+	if ('WebSocket' in window) {
+		(function () {
+			function refreshCSS() {
+				var sheets = [].slice.call(document.getElementsByTagName("link"));
+				var head = document.getElementsByTagName("head")[0];
+				for (var i = 0; i < sheets.length; ++i) {
+					var elem = sheets[i];
+					var parent = elem.parentElement || head;
+					parent.removeChild(elem);
+					var rel = elem.rel;
+					if (elem.href && typeof rel != "string" || rel.length == 0 || rel.toLowerCase() == "stylesheet") {
+						var url = elem.href.replace(/(&|\?)_cacheOverride=\d+/, '');
+						elem.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + '_cacheOverride=' + (new Date().valueOf());
+					}
+					parent.appendChild(elem);
+				}
+			}
+			var protocol = window.location.protocol === 'http:' ? 'ws://' : 'wss://';
+			var address = protocol + window.location.host + window.location.pathname + '/ws';
+			var socket = new WebSocket(address);
+			socket.onmessage = function (msg) {
+				if (msg.data == 'reload') window.location.reload();
+				else if (msg.data == 'refreshcss') refreshCSS();
+			};
+			if (sessionStorage && !sessionStorage.getItem('IsThisFirstTime_Log_From_LiveServer')) {
+				console.log('Live reload enabled.');
+				sessionStorage.setItem('IsThisFirstTime_Log_From_LiveServer', true);
+			}
+		})();
+	}
+	else {
+		console.error('Upgrade your browser. This Browser is NOT supported WebSocket for Live-Reloading.');
+	}
+	// ]]>
+</script>
+
+</body></html>
